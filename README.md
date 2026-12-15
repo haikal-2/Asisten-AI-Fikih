@@ -17,18 +17,8 @@ Program Studi Teknik Informatika, Fakultas Sains dan Teknologi, **UIN Sunan Gunu
 
 ---
 
-## Tautan Pengumpulan UAS (Milestone 3)
-
 - **Aplikasi Live (Deploy Gratis Vercel Multi-Service):** https://asisten-ai-fikih.vercel.app/
-- **Dokumentasi API (Swagger OpenAPI):** https://asisten-ai-fikih.vercel.app/docs
-- **Panel Audit Human-in-the-Loop (Khusus Dosen/Ulama):** https://asisten-ai-fikih.vercel.app/admin/hitl
-- **Laporan Ilmiah Format IEEE (9 Halaman, 2 Kolom):** [Laporan_Ilmiah_IEEE_Kelompok_10.pdf](docs/Laporan_Ilmiah_IEEE_Kelompok_10.pdf) | [DOCX](docs/Laporan_Ilmiah_IEEE_Kelompok_10.docx)
-- **Transparency Declaration AI (Pasal 7.2):** [Transparency_Declaration_Kelompok_10.md](docs/Transparency_Declaration_Kelompok_10.md) | [DOCX](docs/Transparency_Declaration_Kelompok_10.docx)
-- **Slide Sidang Gelar Karya (11 Slide):** [Slide_Sidang_Gelar_Karya_Kelompok_10.pptx](docs/Slide_Sidang_Gelar_Karya_Kelompok_10.pptx)
-- **Naskah & Storyboard Video Demo 1080p (7–10 Menit):** [STORYBOARD_VIDEO_DEMO_1080P.md](docs/STORYBOARD_VIDEO_DEMO_1080P.md)
-- **Bank Pertanyaan & Jawaban Sidang (15 Soal):** [QA_DEFENSE_BANK_KELOMPOK_10.md](docs/QA_DEFENSE_BANK_KELOMPOK_10.md)
 
----
 
 ## Tampilan Antarmuka Flagship (Citation-First)
 

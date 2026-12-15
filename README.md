@@ -1,6 +1,5 @@
 ---
 title: Asisten AI Fikih Terbimbing
-emoji: 🕌
 colorFrom: blue
 colorTo: indigo
 sdk: docker

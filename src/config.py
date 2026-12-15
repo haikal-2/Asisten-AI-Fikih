@@ -18,7 +18,7 @@ FRONTEND_DIST_DIR = BASE_DIR / "frontend" / "dist"
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
-GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.5-flash")
+GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
 
 VECTOR_BACKEND = os.getenv("VECTOR_BACKEND", "auto").lower()
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-small")

@@ -126,7 +126,7 @@ class GroundedGenerativeEngine:
             )
         from google import genai
 
-        return genai.Client(api_key=GEMINI_API_KEY, http_options={"timeout": 25000})
+        return genai.Client(api_key=GEMINI_API_KEY, http_options={"timeout": 45000})
 
     def _model_candidates(self) -> List[str]:
         return [GEMINI_MODEL] + [m for m in GEMINI_FALLBACK_MODELS if m != GEMINI_MODEL]
@@ -138,6 +138,7 @@ class GroundedGenerativeEngine:
         seed: Optional[int] = None,
         temperature: float = 0.3,
     ) -> Generator[str, None, None]:
+        import time
         from google.genai import types
 
         client = self._get_client()
@@ -152,23 +153,27 @@ class GroundedGenerativeEngine:
 
         last_exc: Optional[Exception] = None
         for model_name in self._model_candidates():
-            try:
-                stream = client.models.generate_content_stream(
-                    model=model_name,
-                    contents=user_prompt,
-                    config=config,
-                )
+            for attempt in range(2):
                 emitted = False
-                for chunk in stream:
-                    delta = getattr(chunk, "text", None)
-                    if delta:
-                        emitted = True
-                        yield delta
-                if emitted:
-                    return
-            except Exception as exc:
-                last_exc = exc
-                continue
+                try:
+                    stream = client.models.generate_content_stream(
+                        model=model_name,
+                        contents=user_prompt,
+                        config=config,
+                    )
+                    for chunk in stream:
+                        delta = getattr(chunk, "text", None)
+                        if delta:
+                            emitted = True
+                            yield delta
+                    if emitted:
+                        return
+                except Exception as exc:
+                    last_exc = exc
+                    if not emitted and attempt == 0 and any(code in str(exc) for code in ("504", "503", "429", "DEADLINE", "UNAVAILABLE")):
+                        time.sleep(1.2)
+                        continue
+                    break
         raise RuntimeError(f"Gagal memanggil model Gemini ({self._model_candidates()}): {last_exc}")
 
     def generate_session_title(self, first_question: str) -> str:
@@ -201,47 +206,159 @@ class GroundedGenerativeEngine:
             pass
         return fallback[:80]
 
-    def generate_followups(self, question: str, answer: str, tier: str) -> List[str]:
+    def _fallback_metadata(
+        self,
+        answer: str,
+        citations: List[CitationItem],
+    ) -> Tuple[Dict[str, Any], List[str]]:
+        low = answer.lower()
+        if "haram" in low[:350] and "darurat" not in low[:120]:
+            status = "Haram"
+        elif "khilaf" in low or "perbedaan pendapat" in low:
+            status = "Khilafiyah"
+        elif "wajib" in low[:300]:
+            status = "Wajib"
+        elif "makruh" in low[:300]:
+            status = "Makruh"
+        elif "sunnah" in low[:300] or "sunah" in low[:300]:
+            status = "Sunnah"
+        elif "syarat" in low[:350] or "diperbolehkan" in low[:350] or "boleh" in low[:350]:
+            status = "Boleh dengan Syarat"
+        else:
+            status = "Mubah"
+
+        src_names = []
+        for c in citations[:2]:
+            lbl = SOURCE_LABELS.get(c.source_type, c.source_type)
+            if lbl not in src_names:
+                src_names.append(lbl)
+        rujukan_utama = "Rujukan Utama: " + (" & ".join(src_names) if src_names else "Literatur Fikih & Fatwa")
+
+        first_line = next((ln.strip(" #*-•") for ln in answer.splitlines() if len(ln.strip()) > 25), "")
+        first_sentence = re.split(r"(?<=[.!?])\s+", first_line)[0][:220] if first_line else ""
+        first_sentence = re.sub(r"\s*\[[\d,\s]+\]", "", first_sentence).strip()
+
+        highlights: Dict[str, str] = {}
+        for i, c in enumerate(citations[:5], start=1):
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", c.excerpt) if len(s.strip()) >= 25]
+            if sents:
+                words = sents[0].split()
+                highlights[str(i)] = " ".join(words[:12]).rstrip(".,;:")
+
+        return (
+            {
+                "khulashah": {
+                    "status_hukum": status,
+                    "rujukan_utama": rujukan_utama,
+                    "ringkasan": first_sentence,
+                },
+                "arabic_sources": [],
+                "mazhab_comparison": [],
+                "citation_highlights": highlights,
+            },
+            [],
+        )
+
+    def generate_structured_enrichment(
+        self,
+        question: str,
+        answer: str,
+        citations: List[CitationItem],
+        tier: str,
+    ) -> Tuple[Dict[str, Any], List[str]]:
+        """
+        Single fast JSON call producing Khulashah verdict card, authentic Arabic dalil cards (when certain),
+        Mazhab comparison tabs (only for khilafiyah topics), verbatim citation highlight phrases, and follow-ups.
+        """
         if tier in ("greeting", "tier3_fallback"):
-            return [
-                "Bagaimana hukum makan daging babi dan kondisi daruratnya?",
-                "Bagaimana hukum sholat dan syarat sahnya dalam Islam?",
-                "Bagaimana hukum jual beli online menurut syariah?",
+            return {}, [
+                "Bagaimana tata cara jamak qashar saat macet di perjalanan mudik?",
+                "Bagaimana hukum fitur PayLater dan cashback e-commerce menurut DSN-MUI?",
+                "Bagaimana hukum mengonsumsi makanan yang mengandung mirin atau rhum?",
             ]
+
+        cite_preview = "\n".join(
+            f"[{i}] {c.title} ({c.reference_number}): {c.excerpt[:260]}"
+            for i, c in enumerate(citations[:5], start=1)
+        )
+        prompt = (
+            "Ekstrak metadata fikih terstruktur dari tanya-jawab berikut ke dalam SATU JSON valid.\n"
+            "ATURAN AL-SHIDQ (KEJUJURAN ILMIAH):\n"
+            "- JANGAN PERNAH mengarang teks Arab ayat/hadis/kitab atau nomor hadis jika tidak 100% pasti sahih.\n"
+            "- Untuk arabic_sources: hanya sertakan 1-2 dalil Arab yang 100% pasti sahih & relevan langsung (seperti ayat Al-Qur'an masyhur atau kaidah fikih masyhur) lengkap dengan harakat, terjemahan, dan metadata (surah/ayat atau kitab/pengarang; isi grade hanya untuk hadis sahih masyhur, kosongkan jika bukan hadis).\n"
+            "- Untuk mazhab_comparison: isi 2-4 tab (mis. Syafi'i, Hanafi, Maliki, Hanbali, Fatwa MUI) HANYA jika topik ini benar-benar memiliki perbedaan pendapat (khilafiyah) atau variasi rincian antar mazhab/fatwa; jika tunggal/ijma' mutlak, isi array kosong [].\n"
+            "- Untuk citation_highlights: petakan nomor sitasi \"1\", \"2\", dst. ke SATU potongan frasa PERSIS (copy-paste 6-12 kata berurutan dari teks sitasi di bawah tanpa mengubah ejaan) yang menjadi dasar kesimpulan.\n"
+            "- Status hukum khulashah pilih salah satu: Wajib | Sunnah | Mubah | Makruh | Haram | Khilafiyah | Boleh dengan Syarat.\n\n"
+            "FORMAT JSON:\n"
+            "{\n"
+            '  "khulashah": {\n'
+            '    "status_hukum": "Haram",\n'
+            '    "rujukan_utama": "Rujukan Utama: Mazhab Syafi\'i & Fatwa MUI",\n'
+            '    "ringkasan": "Ringkasan 1 kalimat padat"\n'
+            "  },\n"
+            '  "arabic_sources": [\n'
+            '    {"source_type": "Al-Qur\'an | Hadis | Kitab Fikih | Kaidah Fikih", "reference": "QS. Al-Ma\'idah (5): 3", "arabic_text": "...", "translation": "...", "metadata_detail": "Tafsir Kemenag RI", "grade": null}\n'
+            "  ],\n"
+            '  "mazhab_comparison": [\n'
+            '    {"mazhab": "Syafi\'i", "ringkasan": "...", "dalil": "..."}\n'
+            "  ],\n"
+            '  "citation_highlights": {"1": "frasa verbatim dari sitasi 1"},\n'
+            '  "followups": ["pertanyaan lanjutan 1", "pertanyaan lanjutan 2", "pertanyaan lanjutan 3"]\n'
+            "}\n\n"
+            f"PERTANYAAN: {question}\n"
+            f"JAWABAN:\n{answer[:1400]}\n\n"
+            f"SITASI TERAMBIL:\n{cite_preview}\n\nJSON:"
+        )
+
+        fb_meta, _ = self._fallback_metadata(answer, citations)
         try:
+            import time
             from google.genai import types
 
             client = self._get_client()
-            prompt = (
-                "Berdasarkan pertanyaan dan jawaban fikih berikut, buat tepat 3 saran pertanyaan lanjutan singkat "
-                "(masing-masing maks 12 kata) dalam bahasa Indonesia yang relevan dan alami untuk ditanyakan pengguna berikutnya. "
-                "Keluarkan HANYA JSON array berisi 3 string.\n"
-                f"Pertanyaan: {question}\n"
-                f"Ringkasan Jawaban: {answer[:500]}\nJSON:"
-            )
             for model_name in self._model_candidates():
-                try:
-                    resp = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            temperature=0.4,
-                            response_mime_type="application/json",
-                        ),
-                    )
-                    if resp and resp.text:
-                        raw = resp.text.strip()
-                        s, e = raw.find("["), raw.rfind("]")
-                        if s != -1 and e > s:
-                            arr = json.loads(raw[s : e + 1])
-                            cleaned = [str(x).strip() for x in arr if isinstance(x, str) and len(str(x).strip()) > 6][:3]
-                            if cleaned:
-                                return cleaned
-                except Exception:
-                    continue
+                for attempt in range(2):
+                    try:
+                        resp = client.models.generate_content(
+                            model=model_name,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(
+                                temperature=0.15,
+                                response_mime_type="application/json",
+                            ),
+                        )
+                        if resp and resp.text:
+                            raw = resp.text.strip()
+                            s, e = raw.find("{"), raw.rfind("}")
+                            if s != -1 and e > s:
+                                data = json.loads(raw[s : e + 1])
+                                followups = [
+                                    str(x).strip()
+                                    for x in (data.get("followups") or [])
+                                    if isinstance(x, str) and len(str(x).strip()) > 6
+                                ][:3]
+                                raw_hl = data.get("citation_highlights")
+                                merged_hl = dict(fb_meta["citation_highlights"])
+                                if isinstance(raw_hl, dict):
+                                    for k, v in raw_hl.items():
+                                        if isinstance(v, str) and len(v.strip()) >= 6:
+                                            merged_hl[str(k)] = v.strip()
+                                metadata = {
+                                    "khulashah": data.get("khulashah") if isinstance(data.get("khulashah"), dict) else fb_meta["khulashah"],
+                                    "arabic_sources": data.get("arabic_sources") if isinstance(data.get("arabic_sources"), list) else [],
+                                    "mazhab_comparison": data.get("mazhab_comparison") if isinstance(data.get("mazhab_comparison"), list) else [],
+                                    "citation_highlights": merged_hl,
+                                }
+                                return metadata, followups
+                    except Exception:
+                        if attempt == 0:
+                            time.sleep(0.8)
+                            continue
+                        break
         except Exception:
             pass
-        return []
+
+        return fb_meta, []
 
     def stream_chat(
         self,
@@ -370,12 +487,17 @@ class GroundedGenerativeEngine:
             return
 
         full_answer = "".join(collected_tokens).strip()
+        metadata, followups = self.generate_structured_enrichment(clean_msg, full_answer, citations, tier)
+        if metadata:
+            yield _sse_pack("metadata", {"metadata": metadata})
+
         saved_msg = self.sessions.add_message(
             session_id=session_id,
             role="assistant",
             content=full_answer,
             citations=citation_dicts,
             query_analysis=qa.model_dump(),
+            metadata=metadata,
             grounding_tier=tier,
         )
 
@@ -399,7 +521,6 @@ class GroundedGenerativeEngine:
             except Exception:
                 pass
 
-        followups = self.generate_followups(clean_msg, full_answer, tier)
         yield _sse_pack("followups", {"suggestions": followups})
         yield _sse_pack(
             "done",

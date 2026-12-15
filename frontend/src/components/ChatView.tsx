@@ -7,6 +7,7 @@ import { MessageBubble } from './MessageBubble';
 
 interface ChatViewProps {
   sessionTitle: string;
+  isPinned: boolean;
   messages: ChatMessage[];
   input: string;
   onInputChange: (val: string) => void;
@@ -16,14 +17,16 @@ interface ChatViewProps {
   onStop: () => void;
   onRegenerate: () => void;
   onRenameSession: (newTitle: string) => void;
+  onToggleBookmark: () => void;
   onNewChat: () => void;
-  onOpenCitations: (citations: CitationItem[], highlightIdx?: number) => void;
+  onOpenCitations: (citations: CitationItem[], highlightIdx?: number, highlights?: Record<string, string>) => void;
   activeCitationCount: number;
   isStreaming: boolean;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
   sessionTitle,
+  isPinned,
   messages,
   input,
   onInputChange,
@@ -33,6 +36,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onStop,
   onRegenerate,
   onRenameSession,
+  onToggleBookmark,
   onNewChat,
   onOpenCitations,
   activeCitationCount,
@@ -67,13 +71,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
     return -1;
   })();
 
-  const latestCitations = (() => {
+  const latestCitationBundle = (() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === 'assistant' && messages[i].citations.length > 0) {
-        return messages[i].citations;
+        return {
+          citations: messages[i].citations,
+          highlights: messages[i].metadata?.citation_highlights,
+        };
       }
     }
-    return [];
+    return { citations: [] as CitationItem[], highlights: undefined };
   })();
 
   return (
@@ -141,7 +148,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onOpenCitations(latestCitations, 1)}
+            onClick={() => onOpenCitations(latestCitationBundle.citations, 1, latestCitationBundle.highlights)}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#38BDF8]/25 bg-[#101B29]/90 px-3 text-[12px] font-medium text-[#7DD3FC] transition-colors hover:border-[#38BDF8]/50 hover:bg-[#152538]"
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -156,19 +163,21 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </div>
 
       {/* Scrollable Message Stream */}
-      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-40 sm:px-6">
+      <div className="flex-1 overflow-y-auto px-4 pt-6 pb-48 sm:px-6">
         <div className="mx-auto flex w-full max-w-[780px] flex-col gap-2">
           {messages.map((msg, idx) => (
             <MessageBubble
               key={msg.id}
               message={msg}
               isLatestAssistant={idx === latestAssistantIdx}
-              onCitationClick={(cits, hIdx) => onOpenCitations(cits, hIdx)}
+              isBookmarked={isPinned}
+              onToggleBookmark={onToggleBookmark}
+              onCitationClick={(cits, hIdx, hl) => onOpenCitations(cits, hIdx, hl)}
               onRegenerate={idx === latestAssistantIdx ? onRegenerate : undefined}
               onSelectFollowup={(q) => onSend(q)}
             />
           ))}
-          <div ref={bottomRef} className="h-4" />
+          <div ref={bottomRef} className="h-8" />
         </div>
       </div>
 

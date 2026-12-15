@@ -76,10 +76,10 @@ export const CommandBox: React.FC<CommandBoxProps> = ({
   return (
     <div className="w-full rounded-[22px] border border-[#38BDF8]/20 bg-[#101823]/80 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
       {showTopStrip && (
-        <div className="flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium text-[#B6D4E6]">
+        <div className="flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium text-[#C3DCEB]">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
           <span className="truncate">
-            Didukung Analisis Fikih Generatif &bull; Fatwa MUI, DSN-MUI, Safinatun Najah, Fathul Qarib &amp; Tafsir
+            Rujukan: Fatwa MUI, DSN-MUI, Safinatun Najah, Fathul Qarib &amp; Tafsir
           </span>
         </div>
       )}
@@ -93,7 +93,7 @@ export const CommandBox: React.FC<CommandBoxProps> = ({
           onKeyDown={handleKeyDown}
           placeholder="Tanyakan hukum ibadah, muamalah, atau dalil fikih..."
           aria-label="Masukkan pertanyaan fikih"
-          className="w-full resize-none bg-transparent text-[14.5px] leading-relaxed text-[#F1F5F9] placeholder:text-[#667385] focus:outline-none"
+          className="w-full resize-none bg-transparent text-[14.5px] leading-relaxed text-[#F1F5F9] placeholder:text-[#8E9DB2] focus:outline-none"
         />
 
         <div className="mt-2.5 flex items-center justify-between gap-2">

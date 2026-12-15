@@ -29,7 +29,9 @@ export const App: React.FC = () => {
   const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>('none');
   const [historySearch, setHistorySearch] = useState('');
   const [drawerCitations, setDrawerCitations] = useState<CitationItem[]>([]);
+  const [drawerHighlights, setDrawerHighlights] = useState<Record<string, string> | undefined>(undefined);
   const [highlightedCitation, setHighlightedCitation] = useState<number | null>(null);
+  const [activeSessionPinned, setActiveSessionPinned] = useState(false);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [useSeed, setUseSeed] = useState(false);
@@ -56,9 +58,11 @@ export const App: React.FC = () => {
         .then((detail) => {
           setActiveSessionId(detail.id);
           setSessionTitle(detail.title);
+          setActiveSessionPinned(detail.is_pinned);
           setMessages(detail.messages);
           const lastWithCits = [...detail.messages].reverse().find((m) => m.citations?.length > 0);
           setDrawerCitations(lastWithCits?.citations || []);
+          setDrawerHighlights(lastWithCits?.metadata?.citation_highlights);
         })
         .catch(() => {
           localStorage.removeItem(LAST_SESSION_KEY);
@@ -77,8 +81,10 @@ export const App: React.FC = () => {
     setIsStreaming(false);
     setActiveSessionId(null);
     setSessionTitle('Percakapan Baru');
+    setActiveSessionPinned(false);
     setMessages([]);
     setDrawerCitations([]);
+    setDrawerHighlights(undefined);
     setHighlightedCitation(null);
     setErrorBanner(null);
     localStorage.removeItem(LAST_SESSION_KEY);
@@ -93,9 +99,11 @@ export const App: React.FC = () => {
       const detail = await getSession(sessionId);
       setActiveSessionId(detail.id);
       setSessionTitle(detail.title);
+      setActiveSessionPinned(detail.is_pinned);
       setMessages(detail.messages);
       const lastWithCits = [...detail.messages].reverse().find((m) => m.citations?.length > 0);
       setDrawerCitations(lastWithCits?.citations || []);
+      setDrawerHighlights(lastWithCits?.metadata?.citation_highlights);
       setHighlightedCitation(null);
       localStorage.setItem(LAST_SESSION_KEY, detail.id);
       if (window.innerWidth < 768) {
@@ -207,6 +215,14 @@ export const App: React.FC = () => {
               ),
             );
           },
+          onMetadata: (metadata) => {
+            if (metadata.citation_highlights) {
+              setDrawerHighlights(metadata.citation_highlights);
+            }
+            setMessages((prev) =>
+              prev.map((m) => (m.id === tempAssistantId ? { ...m, metadata } : m)),
+            );
+          },
           onFollowups: (suggestions) => {
             setMessages((prev) =>
               prev.map((m) => (m.id === tempAssistantId ? { ...m, followups: suggestions } : m)),
@@ -284,6 +300,7 @@ export const App: React.FC = () => {
   const handlePinToggle = async (id: string, nextPinned: boolean) => {
     try {
       await updateSession(id, { is_pinned: nextPinned });
+      if (id === activeSessionId) setActiveSessionPinned(nextPinned);
       refreshSessions(historySearch, activeDrawer === 'pinned');
     } catch {
       // Ignore transient pin error
@@ -302,11 +319,18 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleOpenCitations = (citations: CitationItem[], highlightIdx?: number) => {
+  const handleOpenCitations = (
+    citations: CitationItem[],
+    highlightIdx?: number,
+    highlights?: Record<string, string>,
+  ) => {
     setDrawerCitations(citations);
+    setDrawerHighlights(highlights);
     setHighlightedCitation(highlightIdx ?? null);
     setActiveDrawer('tabayyun');
   };
+
+  const pinnedCount = sessions.filter((s) => s.is_pinned).length;
 
   const latestCitationCount = (() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -323,6 +347,7 @@ export const App: React.FC = () => {
         activeDrawer={activeDrawer}
         isNewChat={messages.length === 0}
         citationCount={latestCitationCount}
+        pinnedCount={pinnedCount}
         onNewChat={handleNewChat}
         onToggleHistory={() => setActiveDrawer((d) => (d === 'history' ? 'none' : 'history'))}
         onTogglePinned={() => setActiveDrawer((d) => (d === 'pinned' ? 'none' : 'pinned'))}
@@ -372,6 +397,7 @@ export const App: React.FC = () => {
           ) : (
             <ChatView
               sessionTitle={sessionTitle}
+              isPinned={activeSessionPinned}
               messages={messages}
               input={input}
               onInputChange={setInput}
@@ -381,6 +407,7 @@ export const App: React.FC = () => {
               onStop={handleStop}
               onRegenerate={handleRegenerate}
               onRenameSession={(newTitle) => activeSessionId && handleRenameSession(activeSessionId, newTitle)}
+              onToggleBookmark={() => activeSessionId && handlePinToggle(activeSessionId, !activeSessionPinned)}
               onNewChat={handleNewChat}
               onOpenCitations={handleOpenCitations}
               activeCitationCount={latestCitationCount}
@@ -394,6 +421,7 @@ export const App: React.FC = () => {
         open={activeDrawer === 'tabayyun'}
         citations={drawerCitations}
         highlightedIndex={highlightedCitation}
+        citationHighlights={drawerHighlights}
         onClose={() => setActiveDrawer('none')}
       />
 

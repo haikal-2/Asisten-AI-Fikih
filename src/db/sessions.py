@@ -48,9 +48,19 @@ class SessionRepository:
                     content TEXT NOT NULL,
                     citations_json TEXT NOT NULL DEFAULT '[]',
                     query_analysis_json TEXT NOT NULL DEFAULT '{}',
+                    metadata_json TEXT NOT NULL DEFAULT '{}',
                     grounding_tier TEXT NOT NULL DEFAULT 'tier1_corpus',
                     created_at TEXT NOT NULL,
                     FOREIGN KEY (session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS dalil_reports (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NULL,
+                    message_id TEXT NULL,
+                    reason TEXT NOT NULL,
+                    details TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_messages_session_created
@@ -59,6 +69,10 @@ class SessionRepository:
                     ON chat_sessions(is_pinned DESC, updated_at DESC);
                 """
             )
+            # Safe schema migration for existing data/sessions.db files.
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+            if "metadata_json" not in cols:
+                conn.execute("ALTER TABLE chat_messages ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'")
 
     def create_session(self, title: str = "Percakapan Baru", seed: Optional[int] = None) -> Dict[str, Any]:
         sid = f"sess_{uuid.uuid4().hex[:12]}"
@@ -132,7 +146,8 @@ class SessionRepository:
                 return None
             msgs = conn.execute(
                 """
-                SELECT id, session_id, role, content, citations_json, query_analysis_json, grounding_tier, created_at
+                SELECT id, session_id, role, content, citations_json, query_analysis_json,
+                       metadata_json, grounding_tier, created_at
                 FROM chat_messages
                 WHERE session_id = ?
                 ORDER BY created_at ASC, rowid ASC
@@ -155,6 +170,7 @@ class SessionRepository:
                     "content": m["content"],
                     "citations": json.loads(m["citations_json"] or "[]"),
                     "query_analysis": json.loads(m["query_analysis_json"] or "{}"),
+                    "metadata": json.loads(m["metadata_json"] or "{}"),
                     "grounding_tier": m["grounding_tier"],
                     "created_at": m["created_at"],
                 }
@@ -231,20 +247,22 @@ class SessionRepository:
         content: str,
         citations: Optional[List[Dict[str, Any]]] = None,
         query_analysis: Optional[Dict[str, Any]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
         grounding_tier: str = "tier1_corpus",
     ) -> Dict[str, Any]:
         mid = f"msg_{uuid.uuid4().hex[:12]}"
         now = _utc_now()
         cits_json = json.dumps(citations or [], ensure_ascii=False)
         qa_json = json.dumps(query_analysis or {}, ensure_ascii=False)
+        meta_json = json.dumps(metadata or {}, ensure_ascii=False)
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO chat_messages
-                    (id, session_id, role, content, citations_json, query_analysis_json, grounding_tier, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, session_id, role, content, citations_json, query_analysis_json, metadata_json, grounding_tier, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (mid, session_id, role, content, cits_json, qa_json, grounding_tier, now),
+                (mid, session_id, role, content, cits_json, qa_json, meta_json, grounding_tier, now),
             )
             conn.execute(
                 "UPDATE chat_sessions SET updated_at = ? WHERE id = ?",
@@ -257,7 +275,34 @@ class SessionRepository:
             "content": content,
             "citations": citations or [],
             "query_analysis": query_analysis or {},
+            "metadata": metadata or {},
             "grounding_tier": grounding_tier,
+            "created_at": now,
+        }
+
+    def add_dalil_report(
+        self,
+        reason: str,
+        details: str = "",
+        session_id: Optional[str] = None,
+        message_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        rid = f"rep_{uuid.uuid4().hex[:10]}"
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO dalil_reports (id, session_id, message_id, reason, details, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (rid, session_id, message_id, reason.strip()[:120], details.strip()[:800], now),
+            )
+        return {
+            "id": rid,
+            "session_id": session_id,
+            "message_id": message_id,
+            "reason": reason.strip()[:120],
+            "details": details.strip()[:800],
             "created_at": now,
         }
 

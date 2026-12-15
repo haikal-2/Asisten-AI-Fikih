@@ -16,6 +16,7 @@ from src.schemas import (
     AskResponse,
     ChatStreamRequest,
     CitationItem,
+    DalilReportRequest,
     HITLRecord,
     HITLVerifyRequest,
     SessionCreateRequest,
@@ -171,6 +172,17 @@ def chat_stream(payload: ChatStreamRequest):
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@app.post("/api/v2/feedback")
+def report_dalil_error(payload: DalilReportRequest):
+    saved = session_repo.add_dalil_report(
+        reason=payload.reason,
+        details=payload.details or "",
+        session_id=payload.session_id,
+        message_id=payload.message_id,
+    )
+    return {"recorded": True, "report": saved}
 
 
 # Serve built React SPA directly when frontend/dist exists (single-container Docker / HF Spaces deployment).

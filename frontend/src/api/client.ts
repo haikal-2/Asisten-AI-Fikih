@@ -1,4 +1,5 @@
 import {
+  AnswerMetadata,
   ChatSessionDetail,
   ChatSessionSummary,
   CitationItem,
@@ -55,6 +56,7 @@ export interface StreamCallbacks {
     query_analysis: QueryAnalysis;
   }) => void;
   onToken?: (delta: string) => void;
+  onMetadata?: (metadata: AnswerMetadata) => void;
   onFollowups?: (suggestions: string[]) => void;
   onDone?: (payload: {
     message_id: string;
@@ -115,6 +117,9 @@ export async function streamChat(
         case 'token':
           callbacks.onToken?.(payload.delta || '');
           break;
+        case 'metadata':
+          callbacks.onMetadata?.(payload.metadata || {});
+          break;
         case 'followups':
           callbacks.onFollowups?.(payload.suggestions || []);
           break;
@@ -166,6 +171,20 @@ export async function verifyHitlRecord(payload: {
   });
   if (!res.ok) throw new Error('Gagal menyimpan verifikasi HITL');
   return res.json();
+}
+
+export async function submitDalilReport(payload: {
+  session_id?: string | null;
+  message_id?: string | null;
+  reason: string;
+  details?: string;
+}): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v2/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('Gagal mengirim laporan kekeliruan dalil');
 }
 
 export function safeExternalUrl(url: string): string | null {

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { SourceFilter } from '../types';
 import { CommandBox } from './CommandBox';
-import { GlowingOrb } from './GlowingOrb';
+import { FikihEmblem } from './FikihEmblem';
 import { SuggestionCards } from './SuggestionCards';
 
 interface HeroScreenProps {
@@ -32,19 +32,19 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
       className="flex h-full w-full flex-col items-center overflow-y-auto px-4 py-6 sm:px-6 sm:py-8"
     >
       <div className="my-auto flex w-full max-w-[720px] flex-col items-center">
-        <div className="mb-5 sm:mb-6">
-          <GlowingOrb size={122} />
+        <div className="mb-4 sm:mb-5">
+          <FikihEmblem size={62} />
         </div>
 
-        <div className="mb-6 sm:mb-7 text-center">
-          <p className="text-[21px] sm:text-[26px] font-medium leading-tight tracking-[-0.02em] text-[#8E99A8]">
+        <div className="mb-6 text-center">
+          <p className="text-[20px] sm:text-[24px] font-medium leading-tight tracking-[-0.02em] text-[#9AA8BA]">
             Assalamu&apos;alaikum,
           </p>
-          <h1 className="mt-1 text-[26px] sm:text-[36px] font-bold leading-tight tracking-[-0.03em] text-[#F8FAFC]">
+          <h1 className="mt-1 text-[26px] sm:text-[35px] font-bold leading-tight tracking-[-0.03em] text-[#F8FAFC]">
             Ada pertanyaan fikih apa hari ini?
           </h1>
-          <p className="mx-auto mt-2.5 max-w-[470px] text-[13.5px] leading-relaxed text-[#8492A6]">
-            Tanyakan persoalan ibadah atau muamalah, dijawab berbasis analisis dalil &amp; rujukan otoritatif.
+          <p className="mx-auto mt-2.5 max-w-[490px] text-[13.5px] leading-relaxed text-[#9AA8BA]">
+            Telusuri hukum ibadah, muamalah, dan kehalalan disertai sitasi kitab klasik, fatwa resmi, dan tafsir.
           </p>
         </div>
 
@@ -59,6 +59,11 @@ export const HeroScreen: React.FC<HeroScreenProps> = ({
         />
 
         <SuggestionCards onSelect={(prompt) => onSend(prompt)} disabled={isStreaming} />
+
+        <p className="mt-5 max-w-[560px] text-center text-[11.5px] leading-relaxed text-[#8494A7]">
+          Jawaban AI bersifat informatif sebagai rujukan awal, bukan fatwa mutlak. Untuk kasus kompleks atau
+          keputusan hukum mengikat, tetap konsultasikan dengan ulama atau ustaz.
+        </p>
       </div>
     </motion.div>
   );

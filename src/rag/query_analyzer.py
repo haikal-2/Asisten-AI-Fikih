@@ -68,25 +68,25 @@ FIQH_FALLBACK_EXPANSIONS = [
         ["khinzir", "babi", "haram", "najis mughallazhah", "darurat"],
     ),
     (
-        ("khamr", "alkohol", "etanol", "miras", "minuman keras", "mabuk"),
+        ("khamr", "alkohol", "etanol", "miras", "minuman keras", "mabuk", "mirin", "rhum", "rum", "angciu"),
         "makanan_haram",
         [
-            "hukum khamr minuman keras alkohol etanol haram",
+            "hukum khamr minuman keras alkohol etanol mirin rhum haram",
+            "fatwa mui nomor 10 tahun 2018 produk makanan minuman mengandung alkohol etanol",
             "QS Al-Maidah 90 khamr maisir haram tafsir",
-            "fatwa mui alkohol etanol makanan minuman obat kosmetika",
         ],
-        ["khamr", "alkohol", "etanol", "haram"],
+        ["khamr", "alkohol", "etanol", "mirin", "rhum", "haram"],
     ),
     (
-        ("sholat", "shalat", "salat", "sembahyang"),
+        ("sholat", "shalat", "salat", "sembahyang", "jamak", "qashar", "mudik", "musafir"),
         "ibadah",
         [
             "hukum shalat sholat wajib fardhu syarat sah rukun shalat",
+            "fathul qarib shalat qashar jamak musafir syarat jarak dua marhalah",
             "safinatun najah rukun shalat fathul qarib syarat wajib shalat",
-            "QS Al-Baqarah 43 An-Nisa 103 mendirikan salat tafsir",
-            "fatwa mui shalat jumat musafir qashar",
+            "fatwa mui shalat jumat musafir rukhshah perjalanan",
         ],
-        ["shalat", "sholat", "fardhu", "rukun", "syarat sah"],
+        ["shalat", "jamak", "qashar", "musafir", "rukhshah", "syarat sah"],
     ),
     (
         ("wudhu", "wudu", "thaharah", "bersuci", "tayamum", "najis"),
@@ -99,15 +99,15 @@ FIQH_FALLBACK_EXPANSIONS = [
         ["wudhu", "thaharah", "tayamum", "najis"],
     ),
     (
-        ("jual beli", "online", "e-commerce", "uang elektronik", "transaksi digital", "paylater", "pinjol"),
+        ("jual beli", "online", "e-commerce", "uang elektronik", "transaksi digital", "paylater", "cashback", "pinjol"),
         "muamalah",
         [
+            "fatwa dsn mui uang elektronik syariah murabahah al-qardh riba bunga",
+            "fatwa mui pinjaman online riba denda berbunga haram",
             "jual beli al-bai akad salam pesanan spesifikasi barang gharar fathul qarib",
-            "fatwa dsn mui uang elektronik syariah akad wadi'ah qardh murabahah",
             "QS Al-Baqarah 275 An-Nisa 29 jual beli halal riba haram",
-            "fatwa mui pinjaman online riba",
         ],
-        ["al-bai", "akad salam", "khiyar", "uang elektronik", "gharar", "riba"],
+        ["al-bai", "paylater", "cashback", "riba", "qardh", "uang elektronik"],
     ),
     (
         ("bunga bank", "riba", "kripto", "crypto", "murabahah", "mudharabah", "musyarakah", "ijarah", "qardh"),

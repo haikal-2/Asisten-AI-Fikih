@@ -15,6 +15,34 @@ export interface CitationItem {
   score: number;
 }
 
+export interface KhulashahData {
+  status_hukum: string;
+  rujukan_utama: string;
+  ringkasan: string;
+}
+
+export interface ArabicSourceItem {
+  source_type: string;
+  reference: string;
+  arabic_text: string;
+  translation: string;
+  metadata_detail?: string;
+  grade?: string | null;
+}
+
+export interface MazhabOpinion {
+  mazhab: string;
+  ringkasan: string;
+  dalil: string;
+}
+
+export interface AnswerMetadata {
+  khulashah?: KhulashahData | null;
+  arabic_sources?: ArabicSourceItem[];
+  mazhab_comparison?: MazhabOpinion[];
+  citation_highlights?: Record<string, string>;
+}
+
 export interface QueryAnalysis {
   is_islamic_or_fiqh_related: boolean;
   standalone_question: string;
@@ -33,6 +61,7 @@ export interface ChatMessage {
   content: string;
   citations: CitationItem[];
   query_analysis?: QueryAnalysis | Record<string, unknown>;
+  metadata?: AnswerMetadata;
   grounding_tier?: GroundingTier;
   created_at: string;
   isStreaming?: boolean;

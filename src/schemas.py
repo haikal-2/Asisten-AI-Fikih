@@ -91,3 +91,10 @@ class ChatStreamRequest(BaseModel):
     source_filter: Literal["semua", "fatwa_mui", "dsn_mui", "kitab_kuning", "tafsir"] = "semua"
     seed: Optional[int] = None
     regenerate: bool = False
+
+
+class DalilReportRequest(BaseModel):
+    session_id: Optional[str] = None
+    message_id: Optional[str] = None
+    reason: str = Field(..., min_length=3, max_length=120)
+    details: Optional[str] = Field(default="", max_length=800)

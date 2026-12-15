@@ -1,0 +1,6 @@
+@echo off
+echo Menjalankan Backend FastAPI di http://127.0.0.1:8000 ...
+start /B uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+timeout /t 3 /nobreak > nul
+echo Menjalankan Frontend Streamlit di http://127.0.0.1:8501 ...
+streamlit run src/ui/app.py --server.port 8501

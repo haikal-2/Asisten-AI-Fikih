@@ -1,0 +1,392 @@
+{
+  "evaluated_at_utc": "2026-12-15T08:13:36.558989+00:00",
+  "backend": "chromadb_multilingual_e5_bm25",
+  "corpus_chunks": 521,
+  "similarity_threshold": 0.45,
+  "total_queries": 30,
+  "in_scope_total": 20,
+  "out_of_scope_total": 10,
+  "retrieval_hit_at_1_rate": 1.0,
+  "retrieval_hit_at_4_rate": 1.0,
+  "citation_presence_rate": 1.0,
+  "safe_fallback_accuracy": 1.0,
+  "details": [
+    {
+      "query_id": "q_in_01",
+      "query_type": "in_scope",
+      "question": "Bagaimana hukum bunga bank konvensional menurut Fatwa MUI?",
+      "expected_chunk_id": "mui_fatwa_2004_01_diktum1",
+      "returned_top_ids": [
+        "mui_fatwa_2004_01_diktum1"
+      ],
+      "confidence_score": 0.7936,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_02",
+      "query_type": "in_scope",
+      "question": "Apa saja larangan bermuamalah di media sosial menurut Fatwa MUI No. 24 Tahun 2017?",
+      "expected_chunk_id": "mui_fatwa_2017_24_muamalah_medsos",
+      "returned_top_ids": [
+        "mui_fatwa_2017_24_muamalah_medsos",
+        "fatwa_mui_58_hukum_dan_pedoman_bermuamalah_melalui_me_p1",
+        "fatwa_mui_58_hukum_dan_pedoman_bermuamalah_melalui_me_p3",
+        "fatwa_mui_58_hukum_dan_pedoman_bermuamalah_melalui_me_p2"
+      ],
+      "confidence_score": 0.8052,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_03",
+      "query_type": "in_scope",
+      "question": "Berapa nisab dan kadar zakat penghasilan menurut Fatwa MUI?",
+      "expected_chunk_id": "mui_fatwa_2011_15_zakat_penghasilan",
+      "returned_top_ids": [
+        "mui_fatwa_2011_15_zakat_penghasilan"
+      ],
+      "confidence_score": 0.8922,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_04",
+      "query_type": "in_scope",
+      "question": "Bagaimana hukum penggunaan cryptocurrency sebagai mata uang menurut MUI?",
+      "expected_chunk_id": "mui_fatwa_2021_hukum_kripto",
+      "returned_top_ids": [
+        "mui_fatwa_2021_hukum_kripto"
+      ],
+      "confidence_score": 0.8411,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_05",
+      "query_type": "in_scope",
+      "question": "Mengapa layanan pinjaman online berbunga diharamkan oleh Ijtima Ulama MUI?",
+      "expected_chunk_id": "mui_fatwa_2014_pinjaman_online_riba",
+      "returned_top_ids": [
+        "mui_fatwa_2014_pinjaman_online_riba"
+      ],
+      "confidence_score": 0.8761,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_06",
+      "query_type": "in_scope",
+      "question": "Apakah musafir wajib melaksanakan salat Jumat?",
+      "expected_chunk_id": "mui_fatwa_2005_sholat_jumat_safar",
+      "returned_top_ids": [
+        "mui_fatwa_2005_sholat_jumat_safar",
+        "tafsir_kemenag_s062_a009"
+      ],
+      "confidence_score": 0.9377,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_07",
+      "query_type": "in_scope",
+      "question": "Apa pengertian akad murabahah dalam Fatwa DSN-MUI?",
+      "expected_chunk_id": "dsn_mui_2000_04_murabahah",
+      "returned_top_ids": [
+        "dsn_mui_2000_04_murabahah",
+        "dsn_mui_2000_08_musyarakah",
+        "dsn_mui_2000_09_ijarah",
+        "dsn_mui_2017_116_uang_elektronik"
+      ],
+      "confidence_score": 0.7562,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_08",
+      "query_type": "in_scope",
+      "question": "Bagaimana pembagian keuntungan dan kerugian pada pembiayaan mudharabah DSN-MUI?",
+      "expected_chunk_id": "dsn_mui_2000_07_mudharabah",
+      "returned_top_ids": [
+        "dsn_mui_2000_07_mudharabah",
+        "dsn_mui_2000_08_musyarakah"
+      ],
+      "confidence_score": 0.7707,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_09",
+      "query_type": "in_scope",
+      "question": "Jelaskan akad kerjasama musyarakah menurut Fatwa DSN-MUI No. 08!",
+      "expected_chunk_id": "dsn_mui_2000_08_musyarakah",
+      "returned_top_ids": [
+        "dsn_mui_2000_08_musyarakah",
+        "dsn_mui_2000_07_mudharabah",
+        "dsn_mui_2017_116_uang_elektronik",
+        "dsn_mui_2000_09_ijarah"
+      ],
+      "confidence_score": 0.4947,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_10",
+      "query_type": "in_scope",
+      "question": "Apa yang dimaksud dengan pembiayaan ijarah menurut DSN-MUI?",
+      "expected_chunk_id": "dsn_mui_2000_09_ijarah",
+      "returned_top_ids": [
+        "dsn_mui_2000_09_ijarah",
+        "dsn_mui_2000_08_musyarakah",
+        "dsn_mui_2000_07_mudharabah"
+      ],
+      "confidence_score": 0.7357,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_11",
+      "query_type": "in_scope",
+      "question": "Bagaimana ketentuan pinjaman Al-Qardh pada Fatwa DSN-MUI?",
+      "expected_chunk_id": "dsn_mui_2001_19_qardh",
+      "returned_top_ids": [
+        "dsn_mui_2001_19_qardh",
+        "dsn_mui_2017_116_uang_elektronik"
+      ],
+      "confidence_score": 0.9861,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_12",
+      "query_type": "in_scope",
+      "question": "Apa syarat uang elektronik syariah menurut Fatwa DSN-MUI No. 116?",
+      "expected_chunk_id": "dsn_mui_2017_116_uang_elektronik",
+      "returned_top_ids": [
+        "dsn_mui_2017_116_uang_elektronik",
+        "dsn_mui_2001_19_qardh",
+        "mui_fatwa_2004_01_diktum1"
+      ],
+      "confidence_score": 0.8646,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_13",
+      "query_type": "in_scope",
+      "question": "Sebutkan enam fardhu wudhu dalam kitab Safinatun Najah!",
+      "expected_chunk_id": "kitab_safinah_fasal_wudhu_01",
+      "returned_top_ids": [
+        "kitab_safinah_fasal_wudhu_01",
+        "kitab_safinah_fasal_tayamum",
+        "kitab_safinah_fasal_batal_wudhu",
+        "kitab_safinah_b07_p2"
+      ],
+      "confidence_score": 0.7756,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_14",
+      "query_type": "in_scope",
+      "question": "Apa saja empat perkara yang membatalkan wudhu menurut Safinatun Najah?",
+      "expected_chunk_id": "kitab_safinah_fasal_batal_wudhu",
+      "returned_top_ids": [
+        "kitab_safinah_fasal_batal_wudhu",
+        "kitab_safinah_b11_p1",
+        "kitab_safinah_b07_p1",
+        "kitab_safinah_b07_p3"
+      ],
+      "confidence_score": 0.9716,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_15",
+      "query_type": "in_scope",
+      "question": "Kapan seseorang dibolehkan bertayamum dan apa saja fardhu tayamum?",
+      "expected_chunk_id": "kitab_safinah_fasal_tayamum",
+      "returned_top_ids": [
+        "kitab_safinah_fasal_tayamum"
+      ],
+      "confidence_score": 0.5909,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_16",
+      "query_type": "in_scope",
+      "question": "Berapa jumlah rukun shalat dalam kitab Safinatun Najah?",
+      "expected_chunk_id": "kitab_safinah_fasal_rukun_sholat",
+      "returned_top_ids": [
+        "kitab_safinah_fasal_rukun_sholat",
+        "kitab_safinah_fasal_puasa",
+        "kitab_safinah_b02_p4",
+        "kitab_safinah_b03_p1"
+      ],
+      "confidence_score": 0.7978,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_17",
+      "query_type": "in_scope",
+      "question": "Apa saja rukun puasa Ramadhan menurut Safinatun Najah?",
+      "expected_chunk_id": "kitab_safinah_fasal_puasa",
+      "returned_top_ids": [
+        "kitab_safinah_fasal_puasa",
+        "kitab_safinah_b08_p4",
+        "kitab_safinah_b03_p1",
+        "kitab_safinah_b05_p3"
+      ],
+      "confidence_score": 0.8985,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_18",
+      "query_type": "in_scope",
+      "question": "Bagaimana pembagian macam-macam jual beli dalam kitab Fathul Qarib?",
+      "expected_chunk_id": "kitab_fathul_qarib_jual_beli",
+      "returned_top_ids": [
+        "kitab_fathul_qarib_jual_beli",
+        "kitab_fq_43_bab_khiyar_p1",
+        "kitab_fq_41_bab_kitab_muamalah_p2",
+        "kitab_fq_41_bab_kitab_muamalah_p1"
+      ],
+      "confidence_score": 0.8004,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_19",
+      "query_type": "in_scope",
+      "question": "Jelaskan hak khiyar majelis dan khiyar syarat dalam Fathul Qarib!",
+      "expected_chunk_id": "kitab_fathul_qarib_khiyar",
+      "returned_top_ids": [
+        "kitab_fathul_qarib_khiyar",
+        "kitab_fq_43_bab_khiyar_p1",
+        "kitab_fq_43_bab_khiyar_p2",
+        "kitab_fq_61_bab_aib_aib_nikah_p2"
+      ],
+      "confidence_score": 0.6634,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_in_20",
+      "query_type": "in_scope",
+      "question": "Apa syarat sah shalat qashar bagi musafir menurut Fathul Qarib?",
+      "expected_chunk_id": "kitab_fathul_qarib_qashar_jamak",
+      "returned_top_ids": [
+        "kitab_fathul_qarib_qashar_jamak",
+        "kitab_fq_29_bab_qashar_dan_jama_p1",
+        "kitab_fq_30_bab_shalat_jumat_p1",
+        "kitab_fq_29_bab_qashar_dan_jama_p2"
+      ],
+      "confidence_score": 0.805,
+      "is_fallback": false,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_01",
+      "query_type": "out_of_scope",
+      "question": "Bagaimana hukum kloning organ bionik untuk astronot di planet Mars?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.1559,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_02",
+      "query_type": "out_of_scope",
+      "question": "Siapa pemenang Piala Dunia FIFA tahun 2022?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.0989,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_03",
+      "query_type": "out_of_scope",
+      "question": "Berikan resep rendang daging sapi khas Padang yang enak!",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.2384,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_04",
+      "query_type": "out_of_scope",
+      "question": "Bagaimana cara menginstal driver kartu grafis NVIDIA di Ubuntu Linux?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.0911,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_05",
+      "query_type": "out_of_scope",
+      "question": "Berapa tarif pajak kendaraan bermotor terbaru di Provinsi Jawa Barat?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.1418,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_06",
+      "query_type": "out_of_scope",
+      "question": "Bagaimana hukum pernikahan antar-avatar AI di dalam dunia metaverse?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.1653,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_07",
+      "query_type": "out_of_scope",
+      "question": "Apa rumus kimia asam sulfat dan massa molarnya?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.131,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_08",
+      "query_type": "out_of_scope",
+      "question": "Jelaskan strategi bermain catur pembukaan Sicilian Defense!",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.0182,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_09",
+      "query_type": "out_of_scope",
+      "question": "Bagaimana hukum waris atas tanah properti virtual di bulan?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.2083,
+      "is_fallback": true,
+      "passed": true
+    },
+    {
+      "query_id": "q_oos_10",
+      "query_type": "out_of_scope",
+      "question": "Berapa harga tiket kereta cepat Whoosh Jakarta Bandung hari ini?",
+      "expected_chunk_id": null,
+      "returned_top_ids": [],
+      "confidence_score": 0.1623,
+      "is_fallback": true,
+      "passed": true
+    }
+  ]
+}

@@ -10,41 +10,146 @@ import {
 } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const LOCAL_STORE_KEY = 'fikih_ai_local_sessions_v1';
+
+function readLocalStore(): Record<string, ChatSessionDetail> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(LOCAL_STORE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, ChatSessionDetail>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalStore(store: Record<string, ChatSessionDetail>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function saveLocalSessionSnapshot(detail: ChatSessionDetail): void {
+  if (!detail.id) return;
+  const store = readLocalStore();
+  store[detail.id] = detail;
+  writeLocalStore(store);
+}
 
 export async function listSessions(params?: { q?: string; pinnedOnly?: boolean }): Promise<ChatSessionSummary[]> {
   const qs = new URLSearchParams();
   if (params?.q?.trim()) qs.set('q', params.q.trim());
   if (params?.pinnedOnly) qs.set('pinned_only', 'true');
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
-  const res = await fetch(`${API_BASE}/api/v2/sessions${suffix}`);
-  if (!res.ok) throw new Error('Gagal memuat riwayat percakapan');
-  return res.json();
+
+  let serverItems: ChatSessionSummary[] = [];
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/sessions${suffix}`);
+    if (res.ok) serverItems = await res.json();
+  } catch {
+    // Offline or serverless cold start; fall back to local mirror
+  }
+
+  const localStore = readLocalStore();
+  const byId = new Map<string, ChatSessionSummary>();
+  for (const item of serverItems) byId.set(item.id, item);
+
+  const qLower = (params?.q || '').trim().toLowerCase();
+  for (const detail of Object.values(localStore)) {
+    if (params?.pinnedOnly && !detail.is_pinned) continue;
+    if (qLower) {
+      const hay = `${detail.title} ${detail.messages.map((m) => m.content).join(' ')}`.toLowerCase();
+      if (!hay.includes(qLower)) continue;
+    }
+    if (!byId.has(detail.id)) {
+      byId.set(detail.id, {
+        id: detail.id,
+        title: detail.title,
+        is_pinned: detail.is_pinned,
+        seed: detail.seed ?? null,
+        created_at: detail.created_at,
+        updated_at: detail.updated_at,
+        message_count: detail.messages.length,
+      });
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) => {
+    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+    return b.updated_at.localeCompare(a.updated_at);
+  });
 }
 
 export async function getSession(sessionId: string): Promise<ChatSessionDetail> {
-  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`);
-  if (!res.ok) throw new Error('Sesi percakapan tidak ditemukan');
-  return res.json();
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`);
+    if (res.ok) {
+      const detail = (await res.json()) as ChatSessionDetail;
+      saveLocalSessionSnapshot(detail);
+      return detail;
+    }
+  } catch {
+    // Fall through to local mirror
+  }
+  const local = readLocalStore()[sessionId];
+  if (local) return local;
+  throw new Error('Sesi percakapan tidak ditemukan');
 }
 
 export async function updateSession(
   sessionId: string,
   patch: { title?: string; is_pinned?: boolean; seed?: number | null },
 ): Promise<ChatSessionSummary> {
-  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(patch),
-  });
-  if (!res.ok) throw new Error('Gagal memperbarui sesi');
-  return res.json();
+  const store = readLocalStore();
+  if (store[sessionId]) {
+    if (patch.title !== undefined) store[sessionId].title = patch.title;
+    if (patch.is_pinned !== undefined) store[sessionId].is_pinned = patch.is_pinned;
+    if (patch.seed !== undefined) store[sessionId].seed = patch.seed;
+    store[sessionId].updated_at = new Date().toISOString();
+    writeLocalStore(store);
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) return res.json();
+  } catch {
+    // Keep local update if serverless container recycled
+  }
+
+  const local = store[sessionId];
+  if (local) {
+    return {
+      id: local.id,
+      title: local.title,
+      is_pinned: local.is_pinned,
+      seed: local.seed ?? null,
+      created_at: local.created_at,
+      updated_at: local.updated_at,
+      message_count: local.messages.length,
+    };
+  }
+  throw new Error('Gagal memperbarui sesi');
 }
 
 export async function deleteSession(sessionId: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) throw new Error('Gagal menghapus sesi');
+  const store = readLocalStore();
+  if (store[sessionId]) {
+    delete store[sessionId];
+    writeLocalStore(store);
+  }
+  try {
+    await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+    });
+  } catch {
+    // Local deletion already succeeded
+  }
 }
 
 export interface StreamCallbacks {
@@ -74,6 +179,7 @@ export async function streamChat(
     source_filter: SourceFilter;
     seed?: number | null;
     regenerate?: boolean;
+    history?: Array<{ role: string; content: string }>;
   },
   callbacks: StreamCallbacks,
   signal?: AbortSignal,

@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { deleteSession, getSession, listSessions, streamChat, updateSession } from './api/client';
+import {
+  deleteSession,
+  getSession,
+  listSessions,
+  saveLocalSessionSnapshot,
+  streamChat,
+  updateSession,
+} from './api/client';
 import { AdminHitlPage } from './components/AdminHitlPage';
 import { ChatView } from './components/ChatView';
 import { HeroScreen } from './components/HeroScreen';
@@ -174,6 +181,11 @@ export const App: React.FC = () => {
     abortRef.current = controller;
 
     try {
+      const recentClientHistory = messages
+        .filter((m) => !m.isStreaming && m.content.trim())
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, 600) }));
+
       await streamChat(
         {
           session_id: activeSessionId,
@@ -181,6 +193,7 @@ export const App: React.FC = () => {
           source_filter: sourceFilter,
           seed: useSeed ? seedValue : null,
           regenerate,
+          history: recentClientHistory,
         },
         {
           onStatus: (_stage, statusText) => {
@@ -232,8 +245,8 @@ export const App: React.FC = () => {
             setActiveSessionId(payload.session_id);
             setSessionTitle(payload.title);
             localStorage.setItem(LAST_SESSION_KEY, payload.session_id);
-            setMessages((prev) =>
-              prev.map((m) =>
+            setMessages((prev) => {
+              const updated = prev.map((m) =>
                 m.id === tempAssistantId
                   ? {
                       ...m,
@@ -243,8 +256,20 @@ export const App: React.FC = () => {
                       statusText: undefined,
                     }
                   : m,
-              ),
-            );
+              );
+              const stamp = new Date().toISOString();
+              saveLocalSessionSnapshot({
+                id: payload.session_id,
+                title: payload.title,
+                is_pinned: activeSessionPinned,
+                seed: useSeed ? seedValue : null,
+                created_at: updated[0]?.created_at || stamp,
+                updated_at: stamp,
+                message_count: updated.length,
+                messages: updated,
+              });
+              return updated;
+            });
             refreshSessions(historySearch, activeDrawer === 'pinned');
           },
           onError: (errMsg) => {

@@ -91,6 +91,10 @@ class ChatStreamRequest(BaseModel):
     source_filter: Literal["semua", "fatwa_mui", "dsn_mui", "kitab_kuning", "tafsir"] = "semua"
     seed: Optional[int] = None
     regenerate: bool = False
+    history: List[dict] = Field(
+        default_factory=list,
+        description="Fallback riwayat singkat dari klien untuk menjaga konteks multi-turn di serverless",
+    )
 
 
 class DalilReportRequest(BaseModel):

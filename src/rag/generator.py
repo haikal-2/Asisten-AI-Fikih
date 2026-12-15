@@ -367,6 +367,7 @@ class GroundedGenerativeEngine:
         source_filter: str = "semua",
         seed: Optional[int] = None,
         regenerate: bool = False,
+        client_history: Optional[List[Dict[str, Any]]] = None,
         hitl_callback=None,
     ) -> Generator[str, None, None]:
         """Full 3-Tier Agentic RAG SSE stream persisted into SQLite."""
@@ -391,6 +392,12 @@ class GroundedGenerativeEngine:
             self.sessions.delete_last_assistant_message(session_id)
 
         recent_history = self.sessions.get_recent_messages(session_id, limit=6)
+        if not recent_history and client_history:
+            recent_history = [
+                {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))[:600]}
+                for m in client_history[-6:]
+                if isinstance(m, dict) and m.get("content")
+            ]
         if not regenerate:
             self.sessions.add_message(session_id=session_id, role="user", content=clean_msg)
 

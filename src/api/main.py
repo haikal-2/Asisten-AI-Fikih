@@ -161,6 +161,7 @@ def chat_stream(payload: ChatStreamRequest):
         source_filter=payload.source_filter,
         seed=payload.seed,
         regenerate=payload.regenerate,
+        client_history=payload.history,
         hitl_callback=_record_v2_hitl,
     )
     return StreamingResponse(

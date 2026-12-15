@@ -1,26 +1,8 @@
-# Backend & API
+# Lightweight production dependencies for Vercel Serverless Python & Cloud (no PyTorch/ChromaDB)
 fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
+uvicorn>=0.30.0
 pydantic>=2.9.0
 python-dotenv>=1.0.1
-httpx>=0.27.0
-
-# Hybrid Vector Store & Retrieval
-chromadb>=0.5.15
-rank-bm25>=0.2.2
-sentence-transformers>=3.1.0
 numpy>=1.26.0
-
-# LLM (Google Gemini)
+rank-bm25>=0.2.2
 google-genai>=0.5.0
-
-# Ingestion & Scraping
-pypdf>=5.0.0
-beautifulsoup4>=4.12.3
-requests>=2.32.3
-
-# Frontend UI
-streamlit>=1.39.0
-
-# Testing
-pytest>=8.3.0

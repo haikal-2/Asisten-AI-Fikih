@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.config import ALLOWED_ORIGINS, FRONTEND_DIST_DIR
+from src.config import ALLOWED_ORIGINS, FRONTEND_DIST_DIR, IS_VERCEL
 from src.db.sessions import SessionRepository
 from src.rag.generator import GroundedGenerativeEngine, verify_llm_health
 from src.rag.pipeline import FiqhRAGPipeline
@@ -35,6 +35,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -186,8 +187,9 @@ def report_dalil_error(payload: DalilReportRequest):
     return {"recorded": True, "report": saved}
 
 
-# Serve built React SPA directly when frontend/dist exists (single-container Docker / HF Spaces deployment).
-if FRONTEND_DIST_DIR.is_dir():
+# Serve built React SPA directly in single-container local/Docker mode;
+# on Vercel Services, the dedicated `frontend` service serves static assets and SPA routes.
+if not IS_VERCEL and FRONTEND_DIST_DIR.is_dir():
     assets_dir = FRONTEND_DIST_DIR / "assets"
     if assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")

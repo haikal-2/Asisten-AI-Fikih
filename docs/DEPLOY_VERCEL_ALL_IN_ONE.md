@@ -1,28 +1,31 @@
-# Panduan Deploy 100% Gratis di Vercel All-in-One (Frontend React + Backend FastAPI + Korpus 521 Chunks)
+# Panduan Deploy 100% Gratis di Vercel Services (Multi-Service: Frontend Vite + Backend FastAPI)
 
-Tidak perlu Render, tidak perlu Railway, tidak perlu Docker, dan tidak perlu kartu kredit.
-Frontend React (`frontend/`), Backend FastAPI (`api/index.py` -> `src/api/main.py`), dan korpus 521 rujukan (`data/processed/corpus_fikih.json`) semuanya ter-deploy dalam **1 project Vercel** dan **1 URL**.
+Repositori ini dikonfigurasi menggunakan **Vercel Services** (`vercel.json` di root repo) sehingga **Frontend React (`frontend/`)** dan **Backend FastAPI (`api/index.py` -> `src/api/main.py`)** + korpus 521 rujukan (`data/processed/corpus_fikih.json`) ter-deploy bersama dalam **1 project Vercel** dan **1 domain**.
 
 ---
 
-## Cara Deploy (3 Langkah, ±3 Menit)
+## Arsitektur Routing (`vercel.json`)
+- Service **`backend`** (`root: "."`, `framework: "fastapi"`): melayani `/api/(.*)` dan `/health`.
+- Service **`frontend`** (`root: "frontend"`, `framework: "vite"`): melayani `/(.*)` (termasuk `/admin/hitl` via `frontend/vercel.json`).
+- Tidak diperlukan *server-side service binding* karena `frontend` adalah static Vite SPA yang memanggil `backend` secara *same-origin* dari browser ke `/api/*`.
 
-1. Buka [vercel.com/new](https://vercel.com/new) dan login menggunakan akun **GitHub**.
-2. Klik **Import** pada repositori **`haikal-2/Asisten-AI-Fikih`**.
-   - **PENTING:** Biarkan **Root Directory** di `./` (root repo — **jangan** diubah ke `frontend/`!).
-   - Vercel otomatis membaca [vercel.json](../vercel.json) di root repo:
-     - Frontend dibuild dari `frontend/` ke `frontend/dist`.
-     - Backend Python FastAPI otomatis aktif di `/api/*` dan `/health` melalui `api/index.py` + `requirements.txt` ringan (< 60 MB).
-     - Mode `VECTOR_BACKEND=numpy` dan folder tulis `/tmp` otomatis aktif di lingkungan Vercel.
-3. Buka bagian **Environment Variables** dan tambahkan **1 variabel wajib saja**:
+---
+
+## Cara Deploy (3 Langkah)
+
+1. Buka [vercel.com/new](https://vercel.com/new) -> login GitHub -> **Import** repo **`haikal-2/Asisten-AI-Fikih`**.
+2. Biarkan **Root Directory** pada `./` (root repo). Vercel otomatis mendeteksi konfigurasi multi-service di `vercel.json`.
+3. Di **Environment Variables**, tambahkan **1 variabel wajib**:
    - Name: `GEMINI_API_KEY`
    - Value: *(API Key Gemini kamu dari Google AI Studio)*
-4. Klik **Deploy** dan tunggu ~1–2 menit.
+4. Klik **Deploy**.
 
----
+### Uji Lokal dengan Vercel CLI
+```bash
+vercel dev
+```
 
-## Verifikasi Setelah Live
-- Buka `https://<nama-project-kamu>.vercel.app/health` -> pastikan muncul `"status": "ok"` dan `"total_chunks": 521`.
-- Buka `https://<nama-project-kamu>.vercel.app/` -> coba klik salah satu kartu studi kasus (*Ibadah & Perjalanan*, *Muamalah & E-Commerce*, *Kehalalan Pangan*).
-- Riwayat percakapan & Bookmark disinkronkan otomatis ke `localStorage` browser + SQLite `/tmp`, sehingga tetap tersimpan meski serverless *cold start*.
-- Halaman Audit HITL dosen tetap tersedia di `https://<nama-project-kamu>.vercel.app/admin/hitl`.
+### Verifikasi Setelah Live
+- `https://<domain-kamu>.vercel.app/health` -> pastikan `"status": "ok"` dan `"total_chunks": 521`.
+- `https://<domain-kamu>.vercel.app/` -> halaman utama **FIKIH AI** siap digunakan.
+- `https://<domain-kamu>.vercel.app/admin/hitl` -> halaman Audit HITL untuk dosen/penguji.

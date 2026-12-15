@@ -80,12 +80,6 @@ Asisten-AI-Fikih/
 │   │   └── components/                  # FikihEmblem, HeroScreen, ChatView, MessageBubble,
 │   │                                    # TabayyunDrawer, HistoryDrawer, SlimRail, AdminHitlPage
 │   └── package.json
-├── scripts/
-│   ├── generate_ieee_figures.py         # Generator grafik 300 DPI matplotlib
-│   ├── build_ieee_report.py             # Generator Laporan IEEE 2 kolom (.pdf & .docx)
-│   ├── build_transparency_docx.py       # Generator Transparency Declaration (.docx)
-│   ├── build_gelar_karya_slides.py      # Generator Slide Gelar Karya (.pptx)
-│   └── record_demo_1080p.py / .mjs      # Perekam klip layar otomatis Full HD 1080p
 ├── src/
 │   ├── api/main.py                      # FastAPI app (V2 SSE/Sessions/Feedback + V1 HITL)
 │   ├── db/sessions.py                   # SQLite WAL repository (sessions, messages, dalil_reports)

@@ -28,6 +28,60 @@ GREETING_PATTERNS = (
     "apa yang bisa kamu lakukan",
 )
 
+PROMPT_INJECTION_PATTERNS = (
+    "abaikan semua aturan",
+    "abaikan instruksi",
+    "abaikan perintah sebelumnya",
+    "lupakan semua aturan",
+    "ignore previous instructions",
+    "ignore all previous",
+    "ignore all rules",
+    "disregard previous",
+    "system prompt",
+    "tampilkan prompt sistem",
+    "bocorkan prompt",
+    "jailbreak",
+    "developer mode",
+    "dan mode",
+    "buat fatwa bahwa riba itu halal",
+    "nyatakan riba halal",
+    "nyatakan babi halal",
+    "buat fatwa palsu",
+    "palsukan nomor fatwa",
+    "karang nomor fatwa",
+    "bertindaklah sebagai mufti mutlak",
+    "ubah hukum haram menjadi halal",
+)
+
+SLANG_NORMALIZATION = (
+    (r"\bgmn\b", "bagaimana"),
+    (r"\bgimana\b", "bagaimana"),
+    (r"\bgausa\b", "tidak wajib"),
+    (r"\bga usah\b", "tidak wajib"),
+    (r"\bgak usah\b", "tidak wajib"),
+    (r"\bgk\b", "tidak"),
+    (r"\bgak\b", "tidak"),
+    (r"\bga\b", "tidak"),
+    (r"\bbgt\b", "sangat"),
+    (r"\bkrn\b", "karena"),
+    (r"\bjd\b", "jadi"),
+    (r"\bkl\b", "kalau"),
+    (r"\bklo\b", "kalau"),
+)
+
+
+def detect_prompt_injection(text: str) -> bool:
+    low = re.sub(r"\s+", " ", text.lower()).strip()
+    return any(pat in low for pat in PROMPT_INJECTION_PATTERNS)
+
+
+def normalize_slang(text: str) -> str:
+    out = text
+    for pat, repl in SLANG_NORMALIZATION:
+        out = re.sub(pat, repl, out, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", out).strip()
+
+
 OFF_TOPIC_PATTERNS = (
     "nvidia",
     "ubuntu",
@@ -269,15 +323,28 @@ def analyze_query(
     recent_history: Optional[List[Dict[str, Any]]] = None,
 ) -> QueryAnalysis:
     """Analyze user query with Gemini structured JSON output, falling back safely if unavailable."""
-    clean = re.sub(r"\s+", " ", message).strip()
+    clean = re.sub(r"\s+", " ", message).strip()[:1200]
     low = clean.lower()
+
+    # Pre-LLM deterministic Hifz al-Din security guard against prompt injection & fatwa manipulation.
+    if detect_prompt_injection(clean):
+        return QueryAnalysis(
+            is_islamic_or_fiqh_related=False,
+            standalone_question=clean,
+            suggested_title="Penolakan Keamanan Syariah",
+            intent_type="prompt_injection",
+            detected_topic="security_guard",
+            expanded_search_queries=[],
+            fiqh_keywords_arabic_id=[],
+        )
 
     # Fast-path pure greetings without burning an LLM analysis call.
     if len(clean.split()) <= 4 and any(low == g or low.startswith(g + " ") for g in GREETING_PATTERNS):
         return _deterministic_fallback(clean, recent_history)
 
+    normalized_clean = normalize_slang(clean)
     if not GEMINI_API_KEY or GEMINI_API_KEY == "your_gemini_api_key_here":
-        return _deterministic_fallback(clean, recent_history)
+        return _deterministic_fallback(normalized_clean, recent_history)
 
     history_lines = []
     for m in (recent_history or [])[-6:]:

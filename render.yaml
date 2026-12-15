@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: asisten-ai-fikih
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements-cloud.txt && cd frontend && npm ci --no-audit --no-fund && npm run build
+    startCommand: uvicorn src.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: VECTOR_BACKEND
+        value: numpy
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EXTRA_ALLOWED_ORIGINS
+        value: ""

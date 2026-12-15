@@ -31,7 +31,15 @@ class CitationItem(BaseModel):
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=1000)
     topic_filter: Optional[str] = Field(default=None, description="Opsional: ibadah, muamalah, etika")
+    source_filter: Optional[str] = Field(
+        default=None,
+        description="Opsional: semua, fatwa_mui, dsn_mui, kitab_kuning, tafsir",
+    )
     top_k: int = Field(default=4, ge=1, le=10)
+    chat_history: List[dict] = Field(
+        default_factory=list,
+        description="Riwayat percakapan singkat untuk memahami pertanyaan lanjutan",
+    )
 
 
 class AskResponse(BaseModel):
@@ -43,6 +51,7 @@ class AskResponse(BaseModel):
     verification_status: Literal["verified", "pending_hitl", "flagged"]
     citations: List[CitationItem]
     syariah_notice: str
+    expanded_query: Optional[str] = None
 
 
 class HITLVerifyRequest(BaseModel):
@@ -63,3 +72,22 @@ class HITLRecord(BaseModel):
     reviewer_name: Optional[str] = None
     reviewer_notes: Optional[str] = ""
     citations: List[CitationItem]
+
+
+class SessionCreateRequest(BaseModel):
+    title: Optional[str] = Field(default="Percakapan Baru", max_length=120)
+    seed: Optional[int] = None
+
+
+class SessionUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    is_pinned: Optional[bool] = None
+    seed: Optional[int] = None
+
+
+class ChatStreamRequest(BaseModel):
+    session_id: Optional[str] = None
+    message: str = Field(..., min_length=1, max_length=2000)
+    source_filter: Literal["semua", "fatwa_mui", "dsn_mui", "kitab_kuning", "tafsir"] = "semua"
+    seed: Optional[int] = None
+    regenerate: bool = False

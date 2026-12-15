@@ -7,6 +7,7 @@ from typing import List, Optional
 from src.config import HITL_LOG_PATH, SIMILARITY_THRESHOLD
 from src.rag.guardrails import generate_controlled_answer
 from src.rag.hybrid_store import HybridVectorStore
+from src.rag.query_processor import process_query
 from src.schemas import AskResponse, HITLRecord, HITLVerifyRequest
 
 
@@ -29,16 +30,31 @@ class FiqhRAGPipeline:
         with open(self.hitl_path, "w", encoding="utf-8") as f:
             json.dump(logs, f, ensure_ascii=False, indent=2)
 
-    def ask(self, question: str, topic_filter: Optional[str] = None, top_k: int = 4) -> AskResponse:
-        retrieved = self.store.search(query=question, top_k=top_k, topic_filter=topic_filter)
+    def ask(
+        self,
+        question: str,
+        topic_filter: Optional[str] = None,
+        source_filter: Optional[str] = None,
+        top_k: int = 4,
+        chat_history: Optional[List[dict]] = None,
+    ) -> AskResponse:
+        pq = process_query(question=question, chat_history=chat_history)
+        retrieved = self.store.search(
+            query=pq.contextual_query,
+            top_k=top_k,
+            topic_filter=topic_filter,
+            source_filter=source_filter,
+            expanded_query=pq.expanded_query if pq.has_fiqh_expansion else None,
+            prefer_multi_source=not pq.is_specific_source,
+        )
         answer, is_fallback, top_score, citations = generate_controlled_answer(
-            question=question,
+            question=pq.original_query,
             retrieved=retrieved,
             threshold=SIMILARITY_THRESHOLD,
+            chat_history=chat_history,
         )
 
         interaction_id = f"fikih_{uuid.uuid4().hex[:10]}"
-        # Semua jawaban non-fallback berstatus pending_hitl jika confidence < 0.55 agar diaudit analis syariah
         if is_fallback:
             status = "verified"
             notice = "Safe Fallback aktif (Hifz al-Din): sistem menolak menjawab di luar korpus otoritatif."
@@ -52,7 +68,7 @@ class FiqhRAGPipeline:
         record = HITLRecord(
             interaction_id=interaction_id,
             timestamp=datetime.now(timezone.utc).isoformat(),
-            question=question,
+            question=pq.original_query,
             answer=answer,
             is_fallback=is_fallback,
             confidence_score=top_score,
@@ -65,13 +81,14 @@ class FiqhRAGPipeline:
 
         return AskResponse(
             interaction_id=interaction_id,
-            question=question,
+            question=pq.original_query,
             answer=answer,
             is_fallback=is_fallback,
             confidence_score=top_score,
             verification_status=status,
             citations=citations,
             syariah_notice=notice,
+            expanded_query=pq.expanded_query if pq.has_fiqh_expansion else None,
         )
 
     def list_hitl_queue(self, status_filter: Optional[str] = None) -> List[HITLRecord]:

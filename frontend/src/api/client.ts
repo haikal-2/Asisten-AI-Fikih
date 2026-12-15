@@ -1,0 +1,181 @@
+import {
+  ChatSessionDetail,
+  ChatSessionSummary,
+  CitationItem,
+  GroundingTier,
+  HITLRecord,
+  QueryAnalysis,
+  SourceFilter,
+} from '../types';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export async function listSessions(params?: { q?: string; pinnedOnly?: boolean }): Promise<ChatSessionSummary[]> {
+  const qs = new URLSearchParams();
+  if (params?.q?.trim()) qs.set('q', params.q.trim());
+  if (params?.pinnedOnly) qs.set('pinned_only', 'true');
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await fetch(`${API_BASE}/api/v2/sessions${suffix}`);
+  if (!res.ok) throw new Error('Gagal memuat riwayat percakapan');
+  return res.json();
+}
+
+export async function getSession(sessionId: string): Promise<ChatSessionDetail> {
+  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`);
+  if (!res.ok) throw new Error('Sesi percakapan tidak ditemukan');
+  return res.json();
+}
+
+export async function updateSession(
+  sessionId: string,
+  patch: { title?: string; is_pinned?: boolean; seed?: number | null },
+): Promise<ChatSessionSummary> {
+  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) throw new Error('Gagal memperbarui sesi');
+  return res.json();
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v2/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error('Gagal menghapus sesi');
+}
+
+export interface StreamCallbacks {
+  onStatus?: (stage: string, text: string) => void;
+  onCitations?: (payload: {
+    session_id: string;
+    citations: CitationItem[];
+    grounding_tier: GroundingTier;
+    query_analysis: QueryAnalysis;
+  }) => void;
+  onToken?: (delta: string) => void;
+  onFollowups?: (suggestions: string[]) => void;
+  onDone?: (payload: {
+    message_id: string;
+    session_id: string;
+    title: string;
+    grounding_tier: GroundingTier;
+  }) => void;
+  onError?: (message: string) => void;
+}
+
+export async function streamChat(
+  body: {
+    session_id?: string | null;
+    message: string;
+    source_filter: SourceFilter;
+    seed?: number | null;
+    regenerate?: boolean;
+  },
+  callbacks: StreamCallbacks,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v2/chat/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    const errText = await res.text().catch(() => 'Gagal menghubungi server');
+    throw new Error(errText || `HTTP ${res.status}`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  const dispatchBlock = (block: string) => {
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const rawLine of block.split(/\r?\n/)) {
+      if (rawLine.startsWith('event:')) {
+        eventName = rawLine.slice(6).trim();
+      } else if (rawLine.startsWith('data:')) {
+        dataLines.push(rawLine.slice(5).trim());
+      }
+    }
+    if (dataLines.length === 0) return;
+    try {
+      const payload = JSON.parse(dataLines.join('\n'));
+      switch (eventName) {
+        case 'status':
+          callbacks.onStatus?.(payload.stage, payload.text);
+          break;
+        case 'citations':
+          callbacks.onCitations?.(payload);
+          break;
+        case 'token':
+          callbacks.onToken?.(payload.delta || '');
+          break;
+        case 'followups':
+          callbacks.onFollowups?.(payload.suggestions || []);
+          break;
+        case 'done':
+          callbacks.onDone?.(payload);
+          break;
+        case 'error':
+          callbacks.onError?.(payload.message || 'Terjadi kesalahan saat menghasilkan jawaban.');
+          break;
+      }
+    } catch {
+      // Ignore malformed trailing fragments
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split(/\r?\n\r?\n/);
+    buffer = parts.pop() || '';
+    for (const part of parts) {
+      if (part.trim()) dispatchBlock(part);
+    }
+  }
+
+  if (buffer.trim()) {
+    dispatchBlock(buffer);
+  }
+}
+
+export async function fetchHitlQueue(status?: string): Promise<HITLRecord[]> {
+  const qs = status && status !== 'semua' ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await fetch(`${API_BASE}/api/v1/hitl/queue${qs}`);
+  if (!res.ok) throw new Error('Gagal memuat antrean HITL');
+  return res.json();
+}
+
+export async function verifyHitlRecord(payload: {
+  interaction_id: string;
+  reviewer_name: string;
+  decision: 'verified' | 'flagged';
+  notes: string;
+}): Promise<HITLRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/hitl/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('Gagal menyimpan verifikasi HITL');
+  return res.json();
+}
+
+export function safeExternalUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

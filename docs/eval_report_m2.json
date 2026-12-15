@@ -1,5 +1,5 @@
 {
-  "evaluated_at_utc": "2026-12-15T08:13:36.558989+00:00",
+  "evaluated_at_utc": "2026-12-15T08:44:10.698940+00:00",
   "backend": "chromadb_multilingual_e5_bm25",
   "corpus_chunks": 521,
   "similarity_threshold": 0.45,
@@ -81,7 +81,9 @@
       "expected_chunk_id": "mui_fatwa_2005_sholat_jumat_safar",
       "returned_top_ids": [
         "mui_fatwa_2005_sholat_jumat_safar",
-        "tafsir_kemenag_s062_a009"
+        "tafsir_kemenag_s062_a009",
+        "fatwa_mui_59_hukum_penyelenggaran_shalat_jumat_bagi_o_p3",
+        "kitab_fq_30_bab_shalat_jumat_p1"
       ],
       "confidence_score": 0.9377,
       "is_fallback": false,
@@ -209,7 +211,7 @@
       "returned_top_ids": [
         "kitab_safinah_fasal_tayamum"
       ],
-      "confidence_score": 0.5909,
+      "confidence_score": 0.6566,
       "is_fallback": false,
       "passed": true
     },

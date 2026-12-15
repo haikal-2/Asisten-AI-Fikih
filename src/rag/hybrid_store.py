@@ -32,9 +32,32 @@ STOPWORDS_ID = {
 }
 
 
+TRANSLITERATION_MAP = {
+    "sholat": "shalat",
+    "salat": "shalat",
+    "wudu": "wudhu",
+    "khinzir": "babi",
+    "kripto": "cryptocurrency",
+    "qorib": "qarib",
+    "ramadan": "ramadhan",
+    "qurban": "kurban",
+    "tayammum": "tayamum",
+    "thoharoh": "thaharah",
+    "mugholadzoh": "mughallazhah",
+    "mughaladzah": "mughallazhah",
+    "mukhofafah": "mukhaffafah",
+    "mutawasitoh": "mutawassithah",
+}
+
+
 def tokenize(text: str) -> List[str]:
     tokens = re.findall(r"[a-zA-Z0-9']+", text.lower())
-    return [t for t in tokens if len(t) > 1 and t not in STOPWORDS_ID]
+    out: List[str] = []
+    for t in tokens:
+        if len(t) <= 1 or t in STOPWORDS_ID:
+            continue
+        out.append(TRANSLITERATION_MAP.get(t, t))
+    return out
 
 
 class SimpleBM25:
@@ -194,34 +217,56 @@ class HybridVectorStore:
         query: str,
         top_k: int = 4,
         topic_filter: Optional[str] = None,
+        source_filter: Optional[str] = None,
+        expanded_query: Optional[str] = None,
+        prefer_multi_source: bool = False,
     ) -> List[Tuple[CorpusChunk, float]]:
-        """Pencarian Hibrida (Dense + BM25) dengan kombinasi skor terkalibrasi."""
+        """Hybrid search (Dense + BM25) with optional expansion and cross-source balancing."""
         q_tokens = tokenize(query)
-        if not q_tokens:
+        exp_text = (expanded_query or "").strip()
+        use_expansion = bool(exp_text and exp_text.lower() != query.strip().lower())
+        exp_tokens = tokenize(exp_text) if use_expansion else []
+
+        if not q_tokens and not exp_tokens:
             return []
 
-        dense_map = self._dense_scores(query)
-        bm25_raw = self._bm25.get_scores(q_tokens)
+        dense_orig = self._dense_scores(query)
+        dense_exp = self._dense_scores(exp_text) if use_expansion else {}
+        bm25_orig = self._bm25.get_scores(q_tokens) if q_tokens else np.zeros(len(self.chunks))
+        bm25_exp = self._bm25.get_scores(exp_tokens) if use_expansion and exp_tokens else None
 
-        # Kalibrasi saturasi BM25 adaptif terhadap ukuran korpus (IDF tumbuh ~log(N))
+        # Corpus-size-adaptive BM25 saturation (IDF scales with log(N)).
         bm25_scale = max(10.0, 3.5 * math.log(max(len(self.chunks), 10)))
         is_e5_chroma = self._chroma_collection is not None and self._embedder is not None
 
+        norm_topic = topic_filter.lower().strip() if topic_filter else ""
+        norm_source = source_filter.lower().strip() if source_filter else ""
+
         scored: List[Tuple[CorpusChunk, float]] = []
         for idx, chunk in enumerate(self.chunks):
-            if topic_filter and topic_filter.lower() != "semua":
-                if chunk.topic_category.lower() != topic_filter.lower():
+            if norm_topic and norm_topic != "semua":
+                if chunk.topic_category.lower() != norm_topic:
                     continue
-            d_raw = dense_map.get(chunk.chunk_id, 0.0)
-            b_raw = float(bm25_raw[idx])
+            if norm_source and norm_source != "semua":
+                if chunk.source_type.lower() != norm_source:
+                    continue
+
+            d_o = dense_orig.get(chunk.chunk_id, 0.0)
+            d_raw = max(d_o, 0.94 * dense_exp.get(chunk.chunk_id, 0.0)) if use_expansion else d_o
+
+            b_o = float(bm25_orig[idx])
+            if bm25_exp is not None:
+                # Dampen expanded BM25 because expanded queries carry more tokens.
+                b_raw = max(b_o, 0.55 * float(bm25_exp[idx]))
+            else:
+                b_raw = b_o
 
             if is_e5_chroma:
-                # Rescaling kosinus anisotropik Multilingual-E5 ([0.80, 0.95] -> [0.0, 1.0])
+                # Rescale Multilingual-E5 anisotropic cosine baseline ([0.80, 0.95] -> [0.0, 1.0]).
                 d_cal = max(0.0, min(1.0, (d_raw - 0.80) / 0.15))
                 b_cal = min(1.0, b_raw / bm25_scale)
                 hybrid_score = (0.60 * d_cal) + (0.40 * b_cal)
             else:
-                # Fallback NumPy TF-IDF cosine + BM25 absolut terkalibrasi
                 b_cal = min(1.0, b_raw / bm25_scale)
                 if d_raw < 0.08 and b_raw < 3.0:
                     hybrid_score = 0.0
@@ -230,7 +275,155 @@ class HybridVectorStore:
             scored.append((chunk, round(hybrid_score, 4)))
 
         scored.sort(key=lambda x: x[1], reverse=True)
+        if not scored:
+            return []
+
+        if prefer_multi_source and (not norm_source or norm_source == "semua") and top_k > 1:
+            return self._select_multi_source(scored, top_k=top_k)
         return scored[:top_k]
+
+    @staticmethod
+    def _select_multi_source(
+        scored: List[Tuple[CorpusChunk, float]],
+        top_k: int,
+    ) -> List[Tuple[CorpusChunk, float]]:
+        """Keep the highest-scoring chunk first, then surface strong complementary source types."""
+        pool = scored[: max(top_k * 3, 12)]
+        top_score = pool[0][1]
+        if top_score <= 0:
+            return pool[:top_k]
+
+        min_diverse_score = max(0.45, top_score * 0.70)
+        selected: List[Tuple[CorpusChunk, float]] = [pool[0]]
+        used_ids = {pool[0][0].chunk_id}
+        seen_sources = {pool[0][0].source_type}
+
+        # Pass 1: pick the strongest candidate from each unseen source_type above relevance floor.
+        for chunk, score in pool[1:]:
+            if len(selected) >= top_k:
+                break
+            if score < min_diverse_score:
+                continue
+            if chunk.source_type not in seen_sources and chunk.chunk_id not in used_ids:
+                selected.append((chunk, score))
+                used_ids.add(chunk.chunk_id)
+                seen_sources.add(chunk.source_type)
+
+        # Pass 2: fill remaining slots strictly by hybrid score.
+        for chunk, score in pool[1:]:
+            if len(selected) >= top_k:
+                break
+            if chunk.chunk_id not in used_ids:
+                selected.append((chunk, score))
+                used_ids.add(chunk.chunk_id)
+
+        return selected
+
+    def search_multi_query(
+        self,
+        queries: List[str],
+        top_k: int = 6,
+        source_filter: Optional[str] = None,
+        prefer_multi_source: bool = True,
+        rrf_k: int = 60,
+    ) -> List[Tuple[CorpusChunk, float, float]]:
+        """
+        Multi-Query Hybrid Retrieval with Reciprocal Rank Fusion (ChromaDB E5 + BM25Okapi)
+        and cross-source diversity balancing. Returns list of (chunk, display_score, best_raw_cosine).
+        """
+        clean_queries = [q.strip() for q in queries if q and q.strip()][:5]
+        if not clean_queries:
+            return []
+
+        norm_source = source_filter.lower().strip() if source_filter else ""
+        eligible_indices = [
+            i
+            for i, c in enumerate(self.chunks)
+            if not norm_source or norm_source == "semua" or c.source_type.lower() == norm_source
+        ]
+        if not eligible_indices:
+            return []
+
+        rrf_scores: Dict[int, float] = {i: 0.0 for i in eligible_indices}
+        best_cosine: Dict[int, float] = {i: 0.0 for i in eligible_indices}
+        best_bm25: Dict[int, float] = {i: 0.0 for i in eligible_indices}
+
+        for q_idx, q in enumerate(clean_queries):
+            q_weight = 1.25 if q_idx == 0 else 1.0
+            dense_map = self._dense_scores(q)
+            q_tokens = tokenize(q)
+            bm25_arr = self._bm25.get_scores(q_tokens) if q_tokens else np.zeros(len(self.chunks))
+
+            dense_ranked = sorted(
+                eligible_indices,
+                key=lambda i: dense_map.get(self.chunks[i].chunk_id, 0.0),
+                reverse=True,
+            )
+            bm25_ranked = sorted(
+                eligible_indices,
+                key=lambda i: float(bm25_arr[i]),
+                reverse=True,
+            )
+
+            for rank, idx in enumerate(dense_ranked[:40], start=1):
+                d_val = dense_map.get(self.chunks[idx].chunk_id, 0.0)
+                if d_val > best_cosine[idx]:
+                    best_cosine[idx] = d_val
+                rrf_scores[idx] += q_weight * (0.60 / (rrf_k + rank))
+
+            for rank, idx in enumerate(bm25_ranked[:40], start=1):
+                b_val = float(bm25_arr[idx])
+                if b_val > best_bm25[idx]:
+                    best_bm25[idx] = b_val
+                if b_val > 0.0:
+                    rrf_scores[idx] += q_weight * (0.40 / (rrf_k + rank))
+
+        ranked_indices = sorted(eligible_indices, key=lambda i: rrf_scores[i], reverse=True)
+        max_rrf = rrf_scores[ranked_indices[0]] if ranked_indices else 1e-9
+        is_e5_chroma = self._chroma_collection is not None and self._embedder is not None
+
+        pool: List[Tuple[CorpusChunk, float, float]] = []
+        for idx in ranked_indices[: max(top_k * 3, 15)]:
+            raw_cos = best_cosine[idx]
+            if is_e5_chroma:
+                d_cal = max(0.0, min(1.0, (raw_cos - 0.80) / 0.15))
+            else:
+                d_cal = raw_cos
+            rrf_norm = rrf_scores[idx] / max(max_rrf, 1e-9)
+            combined = round(min(1.0, (0.55 * d_cal) + (0.45 * rrf_norm)), 4)
+            pool.append((self.chunks[idx], combined, round(raw_cos, 4)))
+
+        if not pool:
+            return []
+
+        if not prefer_multi_source or (norm_source and norm_source != "semua") or top_k <= 1:
+            return pool[:top_k]
+
+        # Cross-source diversity balancing: lock #1, then promote strong distinct source types.
+        selected: List[Tuple[CorpusChunk, float, float]] = [pool[0]]
+        used_ids = {pool[0][0].chunk_id}
+        seen_sources = {pool[0][0].source_type}
+        top_combined = pool[0][1]
+
+        for item in pool[1:]:
+            if len(selected) >= top_k:
+                break
+            chunk, comb, _ = item
+            if comb < max(0.32, top_combined * 0.62):
+                continue
+            if chunk.source_type not in seen_sources and chunk.chunk_id not in used_ids:
+                selected.append(item)
+                used_ids.add(chunk.chunk_id)
+                seen_sources.add(chunk.source_type)
+
+        for item in pool[1:]:
+            if len(selected) >= top_k:
+                break
+            if item[0].chunk_id not in used_ids:
+                selected.append(item)
+                used_ids.add(item[0].chunk_id)
+
+        return selected
 
     def stats(self) -> Dict:
         by_source: Dict[str, int] = {}

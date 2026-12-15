@@ -10,9 +10,16 @@ env/
 .env
 .env.local
 
-# Vector DB local persistence
+# Vector DB & Local Session DB
 data/chroma_db/
+data/sessions.db
+data/sessions.db-shm
+data/sessions.db-wal
 *.sqlite3
+
+# Frontend Node & Build Artifacts
+frontend/node_modules/
+frontend/dist/
 
 # Logs & OS
 *.log

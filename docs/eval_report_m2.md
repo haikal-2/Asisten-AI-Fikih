@@ -1,6 +1,6 @@
 # Laporan Evaluasi Awal Milestone 2 (Prinsip Al-Shidq)
 
-- **Waktu Evaluasi (UTC):** `2026-12-15T08:13:36.558989+00:00`
+- **Waktu Evaluasi (UTC):** `2026-12-15T08:44:10.698940+00:00`
 - **Backend Retrieval:** `chromadb_multilingual_e5_bm25`
 - **Jumlah Chunks Terindeks:** `521`
 - **Similarity Threshold:** `0.45`

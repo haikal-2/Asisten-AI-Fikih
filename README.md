@@ -72,13 +72,8 @@ Asisten-AI-Fikih/
 │   └── hitl_logs/hitl_queue.json        # Antrean audit Human-in-the-Loop
 ├── docs/
 │   ├── figures/                         # Figur 300 DPI (fig1..fig4) untuk Laporan IEEE & Slide
-│   ├── Laporan_Ilmiah_IEEE_Kelompok_10.pdf / .docx
 │   ├── Transparency_Declaration_Kelompok_10.md / .docx
-│   ├── Slide_Sidang_Gelar_Karya_Kelompok_10.pptx
-│   ├── STORYBOARD_VIDEO_DEMO_1080P.md
-│   ├── QA_DEFENSE_BANK_KELOMPOK_10.md
-│   ├── eval_report_final.md / .json     # Hasil benchmark aktual 35 kueri (seed=42)
-│   └── DEPLOY_VERCEL_ALL_IN_ONE.md
+│   └── eval_report_final.md / .json     # Hasil benchmark aktual 35 kueri (seed=42)
 ├── frontend/                            # React 18 + TypeScript + Vite + Tailwind CSS
 │   ├── src/
 │   │   ├── api/client.ts                # SSE client + localStorage serverless sync

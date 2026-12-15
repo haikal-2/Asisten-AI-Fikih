@@ -1,4 +1,4 @@
-# Laporan Evaluasi Kuantitatif Final — Milestone 3 (Prinsip Al-Shidq)
+# Laporan Evaluasi Kuantitatif Final — (Prinsip Al-Shidq)
 
 - **Waktu Evaluasi (UTC):** `2026-12-15T11:18:03.479704+00:00`
 - **Model Generatif:** `gemini-3.5-flash-lite` (`seed=42`)

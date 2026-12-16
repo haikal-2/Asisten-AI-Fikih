@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import {
   deleteSession,
   getSession,
@@ -460,6 +461,7 @@ export const App: React.FC = () => {
         onSeedValueChange={setSeedValue}
         onClose={() => setSettingsOpen(false)}
       />
+      <Analytics />
     </div>
   );
 };
